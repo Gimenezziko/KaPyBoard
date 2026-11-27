@@ -35,7 +35,7 @@ def step(current_index, key_press, total_count):
 
 
 class Screen:
-    """Base class for interactive TUI screens."""
+    """Base class for screens."""
 
     def __init__(self, app):
         self.app = app
@@ -43,7 +43,6 @@ class Screen:
         self.edit = None
 
     def run(self):
-        """Main rendering and event loop for the screen."""
         while True:
             canvas = self.term.canvas()
             self.draw(canvas)
@@ -53,7 +52,6 @@ class Screen:
                 return
 
     def info(self, *lines):
-        """Display a modal message popup."""
         canvas = self.term.canvas()
         self.draw(canvas)
         box_width = min(canvas.width - 4, max(map(len, lines)) + 6, 70)
@@ -69,7 +67,6 @@ class Screen:
         self.term.key()
 
     def ask(self, label, text=""):
-        """Prompt user for typed input in a modal box."""
         while True:
             canvas = self.term.canvas()
             self.draw(canvas)
@@ -114,10 +111,8 @@ class Screen:
         else:
             self.edit = typing(self.edit, key_press)
 
-
-# ============================================================================
 # Main Menu Screen
-# ============================================================================
+
 MENU = ["Start project", "Load project", "Import project", "Export project", "Help", "Exit"]
 
 
@@ -150,7 +145,7 @@ class MainMenu(Screen):
         elif key_press == "ENTER":
             item = MENU[self.selected_index].strip().lower()
             if item == "start project":
-                self.app.project = Project("project title 1")
+                self.app.project = Project("Your Project Title")
                 ProjectScreen(self.app).run()
             elif item == "load project":
                 LoadScreen(self.app).run()
@@ -199,10 +194,8 @@ class MainMenu(Screen):
         except Exception as error:
             self.info("Export Failed", "", str(error))
 
-
-# ============================================================================
 # Load Screen
-# ============================================================================
+
 LOAD_BAR = ["Delete project", "RETURN"]
 
 
@@ -338,10 +331,8 @@ class LoadScreen(Screen):
                     return True
         return False
 
-
-# ============================================================================
 # Help Screen
-# ============================================================================
+
 class HelpScreen(Screen):
     def draw(self, canvas):
         box_width = min(canvas.width - 6, 70)
@@ -367,10 +358,8 @@ class HelpScreen(Screen):
     def key(self, key_press):
         return True
 
-
-# ============================================================================
 # Project Screen (Kanban Board)
-# ============================================================================
+
 BAR = ["Add Tasks", "Delete Tasks", "Add Board", "Delete Board", "Save Project", "Exit"]
 
 
@@ -570,7 +559,7 @@ class ProjectScreen(Screen):
                     self.project.title = saved_name
                 except Exception:
                     pass
-                self.info("Project Saved & Exported", "", f"Saved to: project_saves/{saved_name}.json", f"Exported to: project_exports/project_json/{saved_name}.json")
+                self.info(f"Saved to: project_saves/{saved_name}.json", f"Exported to: project_exports/project_json/{saved_name}.json")
             except Exception as error:
                 self.info("Save Failed", "", str(error))
 
@@ -608,10 +597,8 @@ class ProjectScreen(Screen):
             else:
                 self.mode = None
 
+# Task Screen
 
-# ============================================================================
-# Task Screen (Detailed Checklist View)
-# ============================================================================
 TASK_BOTTOM = ["Add list", "Delete lists", "RETURN"]
 
 
