@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "title": "Capstone KaPyBoard",
+  "board": {
+    "columns": [
+      {
+        "title": "To-Do",
+        "tasks": [
+          {
+            "type": "personal",
+            "title": "Implement JSON persistence",
+            "items": [
+              {
+                "title": "Remove hardcoded mock data",
+                "done": true
+              },
+              {
+                "title": "Add save project feature",
+                "done": true
+              },
+              {
+                "title": "Add import and export feature",
+                "done": true
+              }
+            ]
+          },
+          {
+            "type": "personal",
+            "title": "Prepare Sprint demo",
+            "items": [
+              {
+                "title": "Review OOP rubric",
+                "done": true
+              },
+              {
+                "title": "Practice oral defense",
+                "done": false
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "In Progress",
+        "tasks": [
+          {
+            "type": "personal",
+            "title": "Refactor prototype to modular OOP",
+            "items": [
+              {
+                "title": "Separate models into module",
+                "done": true
+              },
+              {
+                "title": "Separate storage layer",
+                "done": true
+              },
+              {
+                "title": "Separate UI and screens",
+                "done": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Done",
+        "tasks": [
+          {
+            "type": "personal",
+            "title": "Initialize Git in-dev branch",
+            "items": [
+              {
+                "title": "Setup repository structure",
+                "done": true
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
