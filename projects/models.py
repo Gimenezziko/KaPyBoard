@@ -32,10 +32,8 @@ def clean_text(text, label):
         raise ValidationError(f"{label} cannot exceed {MAX_LEN} characters.")
     return text
 
-
-# ============================================================================
 # Domain Classes
-# ============================================================================
+
 class Titled:
     """Base class providing encapsulated title management with validation."""
     label = "Title"
@@ -129,7 +127,6 @@ class PersonalTask(Task):
 
 
 class Column(Titled):
-    """A Kanban column (represented visually on screen as a 'Board')."""
     label = "Board name"
 
     def __init__(self, title):
@@ -160,7 +157,6 @@ class Column(Titled):
 
 
 class Board:
-    """Manages the set of Kanban columns and enforces business constraints."""
 
     def __init__(self, columns=None):
         self.columns = []
@@ -200,7 +196,7 @@ class Project(Titled):
     """Root model representing an entire Kanban project workspace."""
     label = "Project title"
 
-    def __init__(self, title="project title 1"):
+    def __init__(self, title="Your Project Title"):
         super().__init__(title)
         self.board = Board()
 

@@ -22,7 +22,6 @@ GREEN = "\x1b[92m"
 
 
 def truncate(text, max_length):
-    """Truncate text to at most max_length characters using ASCII dots."""
     if max_length <= 0:
         return ""
     if len(text) <= max_length:
@@ -31,8 +30,6 @@ def truncate(text, max_length):
 
 
 class Canvas:
-    """A 2D character buffer for atomic, flicker-free terminal drawing."""
-
     def __init__(self, width, height):
         self.width = width
         self.height = height
