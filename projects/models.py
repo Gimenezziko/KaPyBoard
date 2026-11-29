@@ -8,6 +8,7 @@ This module implements the core Object-Oriented Programming (OOP) structure:
 - Serialization: to_dict() and from_dict() for JSON persistence
 """
 
+from abc import ABC, abstractmethod
 from datetime import date
 from Exception import (
     CorruptDataError,
@@ -71,13 +72,13 @@ class ChecklistItem(Titled):
         return ChecklistItem(title=data["title"], done=data.get("done", False))
 
 
-class Task(Titled):
-    """Base class for all task types."""
+class Task(Titled, ABC):
+    """Abstract base class for all task types."""
     label = "Task title"
 
+    @abstractmethod
     def details(self):
         """Return a formatted string describing the task status."""
-        return ""
 
     def is_completed(self):
         """Return True if the task is finished."""
@@ -236,6 +237,7 @@ class Board:
             raise InvalidBoardStateError("A project needs at least one board.")
         if 0 <= index < len(self.columns):
             del self.columns[index]
+        assert len(self.columns) >= 1, "Board must always maintain at least one column."
 
     def rename_column(self, index, new_title):
         if 0 <= index < len(self.columns):
@@ -255,6 +257,7 @@ class Board:
             board.columns.append(Column.from_dict(col_data))
         if not board.columns:
             board.add_column("To-Do")
+        assert len(board.columns) >= 1, "Loaded board must contain at least one column."
         return board
 
 

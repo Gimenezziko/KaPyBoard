@@ -40,8 +40,9 @@ KaPyBoard is structured around formal OOP principles:
 
 | OOP Principle | Implementation in KaPyBoard | Domain Benefit |
 | :--- | :--- | :--- |
+| **Abstraction** | Abstract base class `Task(Titled, ABC)` defines abstract method `details()` using Python's `abc` module. | Enforces a consistent task interface across subclasses. |
 | **Encapsulation** | `Titled` base class with `@property` / `@title.setter` (`MAX_LEN = 40`, non-empty) plus `PersonalTask` `@priority` (`1–10` or `Low/Medium/High`) and `@due_date` (`YYYY-MM-DD`) setters. | Prevents corrupted or invalid entity states across the system. |
-| **Inheritance** | `Task(Titled)`, `PersonalTask(Task)`, `ChecklistItem(Titled)`, `Column(Titled)`, `Project(Titled)`, and `KPBException` hierarchy. | Promotes clean hierarchy, code reusability, and intuitive class models. |
+| **Inheritance** | `Task(Titled, ABC)`, `PersonalTask(Task)`, `ChecklistItem(Titled)`, `Column(Titled)`, `Project(Titled)`, and `KPBException` hierarchy. | Promotes clean hierarchy, code reusability, and intuitive class models. |
 | **Polymorphism** | `PersonalTask` overrides `details()` and `is_completed()`, and provides `toggle()` for task completion state. | Allows UI components to interact with task objects through a unified interface. |
 | **Composition & Aggregation** | `Project` contains `Board`; `Board` manages `Column`s; `Column` owns `PersonalTask`s; `PersonalTask` owns `ChecklistItem`s. | Faithfully models the structural containment hierarchy of a Kanban board. |
 | **Custom Exceptions** | `KPBException`, `ValidationError`, `InvalidBoardStateError`, `PersistenceError`, `ProjectNotFoundError`, `CorruptDataError`. | Provides robust domain error handling that prevents runtime CLI crashes. |
@@ -63,6 +64,8 @@ KaPyBoard/
     ├── project_saves          # Saved JSON project files
     ├── project_exports        # Exported project JSON files
     ├── project_imports        # Folder for JSON files to import
+    ├── test/
+    │   └── test.py            # Automated unittest suite (12 test cases)
     └── UI/
         ├── layout.py          # Three-column board layout (The Kanban Board Layout inspired by Notion/Trello)
         ├── terminal.py        # ANSI Canvas, raw input handling, screen buffer
@@ -74,7 +77,7 @@ KaPyBoard/
 ## 5. System Requirements & Installation
 
 - **Language:** Python 3.10 or newer (tested on Python 3.13)
-- **Dependencies:** None (100% Python Standard Library: `os`, `sys`, `json`, `datetime`, `pathlib`, `tempfile`, `msvcrt`/`termios`)
+- **Dependencies:** None (100% Python Standard Library: `abc`, `datetime`, `json`, `os`, `pathlib`, `sys`, `tempfile`, `unittest`, `msvcrt`/`termios`)
 - **Supported OS:** Windows 10/11 (CONFIRMED), Linux(UNTESTED), macOS(UNTESTED)
 
 ### How to Run
@@ -119,9 +122,43 @@ Run `projects/main.py` via VSC (Python required).
 
 ---
 
-## 7. AI Usage Disclosure
+## 7. Automated Testing
+
+KaPyBoard includes a standard-library `unittest` suite in `projects/test/test.py` with **12 test cases** verifying encapsulation, abstract `Task` enforcement, `PersonalTask` priority and calendar due-date validation, board column limits and renaming, JSON save/load persistence and error handling, and 2-screen TUI navigation.
+
+Run tests from the repository root or `projects/` directory:
+```powershell
+python projects/test/test.py -v
+```
+Or using `unittest` discovery:
+```powershell
+python -m unittest discover -s projects/test -v
+```
+
+---
+
+## 8. Known Limitations
+
+- Designed as a single-user local terminal application without multi-user networking or user accounts (no credentials required).
+- Moving tasks directly between columns and standalone task descriptions were intentionally omitted in Version 1.1 to keep the 2-screen interface focused and uncluttered.
+- Keyboard raw-input handling is tested on Windows 10/11; Linux/macOS support uses POSIX `termios` and remains untested.
+
+---
+
+## 9. Authors
+
+- **Gitplayer100 (Kristoff)** — Lead Architect, TUI & Persistence Integration
+- **colilifi** — Board Management (`Board.rename_column` & UI integration)
+- **nyark2** — Task Priority & Due Date Feature (`PersonalTask` & UI editing)
+
+---
+
+## 10. AI Usage Disclosure
 
 In compliance with the IT121AL AI Use Guidelines:
-- **AI Tool Used:** Gemini 3.8 Flash
-- **Purpose:** Architecture refactoring, atomic persistence implementation, file dialog integration, and technical documentation drafting.
-- **Verification:** All code, classes, methods, and UI interactions were reviewed and verified against the course rubric and requirements.
+
+| Date | AI Tool | Purpose | What AI Suggested | Verified / Changed |
+| :--- | :--- | :--- | :--- | :--- |
+| Nov 2026 | Gemini | Architecture refactoring & persistence | Modular OOP layout and atomic `os.replace` JSON saves | Reviewed structure, integrated custom exceptions, tested save/load round-trips |
+| Nov 2026 | Gemini | Feature integration & UI cleanup | Unified `Priority` (`1–10` / `Low–High`), ISO date validation, 2-screen `TaskScreen` flow | Replaced fragile date math with `datetime.date.fromisoformat()` and verified edge cases |
+| Nov 2026 | Gemini | Automated testing & documentation | 12-case `unittest` suite and README updates | Executed all tests and verified TUI rendering on `80x24` and `120x30` |
