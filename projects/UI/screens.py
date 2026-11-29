@@ -616,15 +616,9 @@ class TaskScreen(Screen):
         task, items = self.task, self.task.items
         width = canvas.width - 4
         height = canvas.height - 6
-               self.title_bar(canvas, 2, 0, width, task.title, self.focus == "title")
-        canvas.put(
-            3, 2,
-            truncate(
-                f"Description: {task.description or '-'} | Priority: {task.priority} | Due: {task.due_date or '-'}",
-                width - 2
-            ),
-            GRAY
-        )
+        self.title_bar(canvas, 2, 0, width, task.title, self.focus == "title")
+        p_label = f"{task.priority}/10" if str(task.priority).isdigit() else task.priority
+        canvas.put(4, 2, truncate(f" Priority: {p_label} | Due: {task.due_date or '-'} ", width - 6), GRAY)
         canvas.box(2, 3, width, height, RED if self.deleting else CYAN if self.focus == "list" else GRAY, title=f"Tasks lists  ({task.details()})")
 
         cap = height - 4
