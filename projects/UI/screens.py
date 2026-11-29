@@ -344,7 +344,7 @@ class HelpScreen(Screen):
         guides = [
             ("[Main Menu]", [("Up / Down", "Move between options"), ("Enter", "Select option"), ("Esc", "Exit")]),
             ("[Kanban Board]", [("< / >", "Navigate boards"), ("Up", "Edit title"), ("Enter", "Open tasks"), ("Down", "Menu bar")]),
-            ("[Task Checklist]", [("Up / Down", "Move items"), ("Enter / Space", "Toggle [x]"), ("Down", "Menu bar")]),
+            ("[Task Checklist]", [("Up / Down", "Move items"), ("Enter / Space", "Toggle [x]"), ("D", "Edit description"), ("P", "Edit priority"), ("U", "Edit due date"), ("Down", "Menu bar")]),
         ]
         y = box_y + 3
         for header, binds in guides:
