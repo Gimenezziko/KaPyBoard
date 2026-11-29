@@ -148,8 +148,8 @@ python -m unittest discover -s projects/test -v
 ## 9. Authors
 
 - **Gitplayer100 (Kristoff)** — Lead Architect, TUI & Persistence Integration
-- **colilifi** — Board Management (`Board.rename_column` & UI integration)
-- **nyark2** — Task Priority & Due Date Feature (`PersonalTask` & UI editing)
+- **colilifi (Ali)** — Board Management (`Board.rename_column` & UI integration)
+- **nyark2 (Tecson)** — Task Priority & Due Date Feature (`PersonalTask` & UI editing)
 
 ---
 
