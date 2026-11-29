@@ -2,6 +2,7 @@
 
 Every screen extends the base Screen class, handling draw(canvas) and key(key) events.
 """
+from datetime import date
 from Exception import KPBException
 from models import MAX_BOARDS, MAX_LEN, Project
 from storage import sanitize_filename
@@ -110,6 +111,35 @@ class Screen:
             self.edit = None
         else:
             self.edit = typing(self.edit, key_press)
+
+    @staticmethod
+    def task_meta_text(task):
+        p_label = f"{task.priority}/10" if str(task.priority).isdigit() else task.priority
+        return f" Priority: {p_label} | Due: {task.due_date or '-'} "
+
+    def edit_task_meta(self, task):
+        """Prompt for task priority and year/month/day due date."""
+        priority = self.ask("Priority (1-10 or Low/Medium/High)", str(task.priority))
+        if priority is None or not self.attempt(lambda: setattr(task, "priority", priority)):
+            return
+        y, m, d = (task.due_date or f"{date.today().year}--").split("-")
+        yr = self.ask("Due Year (blank to clear)", y)
+        if yr is None:
+            return
+        if not yr.strip():
+            self.attempt(lambda: setattr(task, "due_date", None))
+            return
+        mo = self.ask("Due Month (1-12)", m)
+        if mo is None:
+            return
+        dy = self.ask("Due Day (1-31)", d)
+        if dy is None:
+            return
+        if not (yr.strip().isdigit() and mo.strip().isdigit() and dy.strip().isdigit()):
+            self.info("Invalid due date.")
+            return
+        formatted = f"{int(yr):04d}-{int(mo):02d}-{int(dy):02d}"
+        self.attempt(lambda: setattr(task, "due_date", formatted))
 
 # Main Menu Screen
 
@@ -343,8 +373,12 @@ class HelpScreen(Screen):
         canvas.center(box_y + 1, "Press Esc to return", GRAY, box_x, box_width)
         guides = [
             ("[Main Menu]", [("Up / Down", "Move between options"), ("Enter", "Select option"), ("Esc", "Exit")]),
-            ("[Kanban Board]", [("< / >", "Navigate boards"), ("Up", "Edit title"), ("Enter", "Open tasks"), ("Down", "Menu bar")]),
-            ("[Task Checklist]", [("Up / Down", "Move items"), ("Enter / Space", "Toggle [x]"), ("Down", "Menu bar")]),
+            ("[Kanban Board]", [("< / >", "Navigate boards"), ("Up", "Edit title"), ("Enter", "Open task list"), ("Down", "Menu bar")]),
+            ("[Task List]", [
+                ("Up / Down", "Move between tasks"),
+                ("Enter / Space", "Toggle [x] done"),
+                ("Down", "Menu bar (Add, Delete, Edit Priority & Due)"),
+            ]),
         ]
         y = box_y + 3
         for header, binds in guides:
@@ -360,7 +394,7 @@ class HelpScreen(Screen):
 
 # Project Screen (Kanban Board)
 
-BAR = ["Add Tasks", "Delete Tasks", "Add Board", "Delete Board", "Save Project", "Exit"]
+BAR = ["Add Board", "Delete Board", "Rename Board", "Save Project", "Exit"]
 
 
 class ProjectScreen(Screen):
@@ -370,13 +404,10 @@ class ProjectScreen(Screen):
         self.board = app.project.board
         self.focus = "board"
         self.board_index = 0
-        self.task_index = 0
         self.bar_index = 0
         self.scroll_offset = 0
-        self.inboard = False
         self.mode = None
         self.delete_board_index = 0
-        self.delete_task_index = 0
         self.scroll = {}
 
     def draw(self, canvas):
@@ -390,16 +421,10 @@ class ProjectScreen(Screen):
         shown = min(3, total_columns)
         self.scroll_offset = max(0, min(max(self.scroll_offset, self.board_index - shown + 1), self.board_index, total_columns - shown))
 
-        current_board, current_task = (
-            (self.delete_board_index, self.delete_task_index) if self.mode == "task"
-            else (self.board_index, self.task_index) if self.inboard
-            else (None, None)
-        )
-
         for column_index, x, y, board_width, board_height in lay.rectangle(total_columns, width, 3, height, self.scroll_offset):
-            red = (self.mode == "board" and column_index == self.delete_board_index) or (self.mode == "task" and column_index == current_board)
+            red = (self.mode == "board" and column_index == self.delete_board_index)
             border = RED if red else CYAN if (self.focus == "board" and column_index == self.board_index and not self.mode) else GRAY
-            self.draw_column(canvas, columns[column_index], column_index + 1, x, y, board_width, board_height, border, current_task if column_index == current_board else None)
+            self.draw_column(canvas, columns[column_index], column_index + 1, x, y, board_width, board_height, border)
 
         if self.scroll_offset > 0:
             canvas.put(0, 3 + height // 2, "<", CYAN + BOLD)
@@ -419,7 +444,7 @@ class ProjectScreen(Screen):
                 canvas.put(x, by + 1, separator, GRAY)
                 x += len(separator)
 
-    def draw_column(self, canvas, column, column_number, x, y, width, height, border, selected_task_index):
+    def draw_column(self, canvas, column, column_number, x, y, width, height, border):
         canvas.box(x, y, width, height, border, truncate(column.title, width - 6), border + BOLD)
         cap = (height - 2) // 3
         if cap < 1 or width < 10:
@@ -428,18 +453,14 @@ class ProjectScreen(Screen):
             canvas.center(y + height // 2, "(empty)", GRAY, x, width)
             return
 
-        off = self.scroll.get(id(column), 0)
-        if selected_task_index is not None:
-            off = min(max(off, selected_task_index - cap + 1), selected_task_index)
-        off = self.scroll[id(column)] = max(0, min(off, len(column.tasks) - cap))
+        off = max(0, min(self.scroll.get(id(column), 0), len(column.tasks) - cap))
+        self.scroll[id(column)] = off
 
         for task_index in range(off, min(len(column.tasks), off + cap)):
-            sel = (selected_task_index == task_index)
-            red = (self.mode == "task")
-            style = (RED + BOLD + REVERSE if sel else RED) if red else (CYAN + BOLD if sel else "")
             ty = y + 1 + (task_index - off) * 3
-            canvas.box(x + 1, ty, width - 2, 3, RED if red else CYAN if sel else "")
-            canvas.put(x + 3, ty + 1, truncate(column.tasks[task_index].title, width - 6), style)
+            task = column.tasks[task_index]
+            canvas.box(x + 1, ty, width - 2, 3, "")
+            canvas.put(x + 3, ty + 1, truncate(task.title, width - 6), GRAY if task.is_completed() else "")
 
         if off > 0:
             canvas.put(x + width - 3, y, "^", border + BOLD)
@@ -458,14 +479,7 @@ class ProjectScreen(Screen):
             self.key_delete_board(key_press)
             return False
 
-        if self.mode == "task":
-            self.key_delete_task(key_press, columns)
-            return False
-
         if key_press == "ESC":
-            if self.inboard:
-                self.inboard = False
-                return False
             return True
 
         if self.focus == "title":
@@ -475,10 +489,7 @@ class ProjectScreen(Screen):
                 self.edit = self.project.title
 
         elif self.focus == "board":
-            if self.inboard:
-                self.key_inside(key_press, columns, total_columns)
-            else:
-                self.key_boards(key_press, columns, total_columns)
+            self.key_boards(key_press, columns, total_columns)
 
         else:
             return self.key_bar(key_press, columns, total_columns)
@@ -493,22 +504,7 @@ class ProjectScreen(Screen):
         elif key_press == "DOWN":
             self.focus = "bar"
         elif key_press == "ENTER":
-            if columns[self.board_index].tasks:
-                self.inboard, self.task_index = True, 0
-            else:
-                self.info("This board has no tasks yet.")
-
-    def key_inside(self, key_press, columns, total_columns):
-        tasks = columns[self.board_index].tasks
-        if key_press in ("UP", "DOWN"):
-            self.task_index = step(self.task_index, key_press, len(tasks))
-        elif key_press in ("LEFT", "RIGHT"):
-            self.board_index = step(self.board_index, key_press, total_columns)
-            other = columns[self.board_index].tasks
-            self.task_index = min(self.task_index, len(other) - 1)
-            self.inboard = bool(other)
-        elif key_press == "ENTER":
-            TaskScreen(self.app, tasks[self.task_index]).run()
+            TaskScreen(self.app, columns[self.board_index]).run()
 
     def key_bar(self, key_press, columns, total_columns):
         if key_press in ("LEFT", "RIGHT"):
@@ -517,18 +513,7 @@ class ProjectScreen(Screen):
             self.focus = "board"
         elif key_press == "ENTER":
             action = BAR[self.bar_index].strip().lower()
-            if action == "add tasks":
-                title = self.ask(f"New task -> {columns[self.board_index].title}")
-                if title:
-                    self.attempt(lambda: columns[self.board_index].add_task(title))
-            elif action == "delete tasks":
-                cols_with_tasks = [index for index, c in enumerate(columns) if c.tasks]
-                if not cols_with_tasks:
-                    self.info("Nothing to delete.", "", "No board currently contains tasks.")
-                else:
-                    self.delete_board_index = self.board_index = min(cols_with_tasks, key=lambda idx: abs(idx - self.board_index))
-                    self.mode, self.delete_task_index, self.inboard = "task", 0, False
-            elif action == "add board":
+            if action == "add board":
                 if total_columns >= MAX_BOARDS:
                     self.info("Board limit reached.")
                 else:
@@ -541,7 +526,17 @@ class ProjectScreen(Screen):
                 if total_columns <= 1:
                     self.info("A project must maintain at least one board.")
                 else:
-                    self.mode, self.delete_board_index, self.inboard = "board", self.board_index, False
+                    self.mode, self.delete_board_index = "board", self.board_index
+            elif action == "rename board":
+                pick = self.ask(f"Board # (1-{total_columns})", str(self.board_index + 1))
+                if pick is not None:
+                    if not pick.strip().isdigit() or not (1 <= int(pick.strip()) <= total_columns):
+                        self.info("Invalid board #.")
+                    else:
+                        idx = int(pick.strip()) - 1
+                        name = self.ask("New name", columns[idx].title)
+                        if name is not None:
+                            self.attempt(lambda: self.board.rename_column(idx, name))
             elif action == "save project":
                 self.save_project()
             elif action == "exit":
@@ -574,83 +569,68 @@ class ProjectScreen(Screen):
                     self.mode = None
         self.board_index = self.delete_board_index = min(self.delete_board_index, len(self.board.columns) - 1)
 
-    def key_delete_task(self, key_press, columns):
-        column = columns[self.delete_board_index]
-        if key_press == "ESC":
-            self.mode = None
-        elif key_press in ("UP", "DOWN"):
-            self.delete_task_index = step(self.delete_task_index, key_press, len(column.tasks))
-        elif key_press in ("LEFT", "RIGHT"):
-            order = range(self.delete_board_index - 1, -1, -1) if key_press == "LEFT" else range(self.delete_board_index + 1, len(columns))
-            next_column_index = next((index for index in order if columns[index].tasks), None)
-            if next_column_index is not None:
-                self.delete_board_index = self.board_index = next_column_index
-                self.delete_task_index = min(self.delete_task_index, len(columns[next_column_index].tasks) - 1)
-        elif key_press == "ENTER":
-            column.remove_task(self.delete_task_index)
-            cols_with_tasks = [index for index, c in enumerate(columns) if c.tasks]
-            if column.tasks:
-                self.delete_task_index = min(self.delete_task_index, len(column.tasks) - 1)
-            elif cols_with_tasks:
-                self.delete_board_index = self.board_index = min(cols_with_tasks, key=lambda idx: abs(idx - self.delete_board_index))
-                self.delete_task_index = 0
-            else:
-                self.mode = None
-
 # Task Screen
 
-TASK_BOTTOM = ["Add list", "Delete lists", "RETURN"]
+TASK_BOTTOM = ["Add list", "Delete lists", "Edit Priority & Due Date", "RETURN"]
 
 
 class TaskScreen(Screen):
-    def __init__(self, app, task):
+    """Screen showing all tasks inside a single Kanban board."""
+
+    def __init__(self, app, column):
         super().__init__(app)
-        self.task = task
-        self.focus = "list" if task.items else "title"
+        self.column = column
+        self.focus = "list" if column.tasks else "title"
         self.list_index = 0
         self.scroll_offset = 0
         self.bar_index = 0
         self.deleting = False
 
     def draw(self, canvas):
-        task, items = self.task, self.task.items
+        tasks = self.column.tasks
         width = canvas.width - 4
         height = canvas.height - 6
-        self.title_bar(canvas, 2, 0, width, task.title, self.focus == "title")
-        canvas.box(2, 3, width, height, RED if self.deleting else CYAN if self.focus == "list" else GRAY, title=f"Tasks lists  ({task.details()})")
+        self.title_bar(canvas, 2, 0, width, self.column.title, self.focus == "title")
+        if tasks and 0 <= self.list_index < len(tasks):
+            canvas.put(4, 2, truncate(self.task_meta_text(tasks[self.list_index]), width - 6), GRAY)
+        completed = sum(1 for task in tasks if task.is_completed())
+        box_title = f"Tasks lists  ({completed}/{len(tasks)} done)" if tasks else "Tasks lists  (empty)"
+        canvas.box(2, 3, width, height, RED if self.deleting else CYAN if self.focus == "list" else GRAY, title=box_title)
 
         cap = height - 4
-        self.scroll_offset = max(0, min(max(self.scroll_offset, self.list_index - cap + 1), self.list_index, len(items) - cap))
-        if not items:
-            canvas.put(5, 6, "(no items yet)", GRAY)
+        self.scroll_offset = max(0, min(max(self.scroll_offset, self.list_index - cap + 1), self.list_index, len(tasks) - cap))
+        if not tasks:
+            canvas.put(5, 6, "(no tasks yet)", GRAY)
 
-        for item_index in range(self.scroll_offset, min(len(items), self.scroll_offset + cap)):
-            sel = (item_index == self.list_index)
+        for task_index in range(self.scroll_offset, min(len(tasks), self.scroll_offset + cap)):
+            sel = (task_index == self.list_index)
             on = sel and (self.deleting or self.focus == "list")
-            style = (RED + BOLD + REVERSE if sel else RED) if self.deleting else (CYAN + BOLD if on else (GRAY if items[item_index].done else ""))
-            mark = "x" if items[item_index].done else " "
-            canvas.put(5, 5 + item_index - self.scroll_offset, truncate(("> " if on else "  ") + f"[{mark}] " + items[item_index].title, width - 10), style)
+            style = (RED + BOLD + REVERSE if sel else RED) if self.deleting else (CYAN + BOLD if on else (GRAY if tasks[task_index].is_completed() else ""))
+            mark = "x" if tasks[task_index].is_completed() else " "
+            canvas.put(5, 5 + task_index - self.scroll_offset, truncate(("> " if on else "  ") + f"[{mark}] " + tasks[task_index].title, width - 10), style)
 
         y = canvas.height - 3
-        for button_index, (name, x) in enumerate(zip(TASK_BOTTOM, (4, 15, canvas.width - 12))):
-            canvas.put(x, y, f" {name} " if button_index == 2 else name, CYAN + BOLD + REVERSE if (self.focus == "bar" and button_index == self.bar_index) else (BOLD if button_index == 2 else ""))
+        for button_index, (name, x) in enumerate(zip(TASK_BOTTOM, (4, 15, 30, canvas.width - 12))):
+            is_ret = (button_index == len(TASK_BOTTOM) - 1)
+            canvas.put(x, y, f" {name} " if is_ret else name, CYAN + BOLD + REVERSE if (self.focus == "bar" and button_index == self.bar_index) else (BOLD if is_ret else ""))
         canvas.put(13, y, "|", GRAY)
+        canvas.put(28, y, "|", GRAY)
 
     def key(self, key_press):
-        items = self.task.items
+        tasks = self.column.tasks
         if self.edit is not None:
-            self.edit_key(key_press, lambda text: setattr(self.task, "title", text))
+            self.edit_key(key_press, lambda text: setattr(self.column, "title", text))
             return False
 
         if self.deleting:
             if key_press == "ESC":
                 self.deleting = False
             elif key_press in ("UP", "DOWN"):
-                self.list_index = step(self.list_index, key_press, len(items))
-            elif key_press == "ENTER" and items:
-                self.task.remove_item(self.list_index)
-                if items:
-                    self.list_index = min(self.list_index, len(items) - 1)
+                self.list_index = step(self.list_index, key_press, len(tasks))
+            elif key_press == "ENTER" and tasks:
+                self.column.remove_task(self.list_index)
+                if tasks:
+                    self.list_index = min(self.list_index, len(tasks) - 1)
                 else:
                     self.deleting, self.focus = False, "title"
             return False
@@ -660,9 +640,9 @@ class TaskScreen(Screen):
 
         if self.focus == "title":
             if key_press == "DOWN":
-                self.focus = "list" if items else "bar"
+                self.focus = "list" if tasks else "bar"
             elif key_press == "ENTER":
-                self.edit = self.task.title
+                self.edit = self.column.title
         elif self.focus == "list":
             if key_press == "UP":
                 if self.list_index > 0:
@@ -670,25 +650,31 @@ class TaskScreen(Screen):
                 else:
                     self.focus = "title"
             elif key_press == "DOWN":
-                if self.list_index < len(items) - 1:
+                if self.list_index < len(tasks) - 1:
                     self.list_index += 1
                 else:
                     self.focus = "bar"
-            elif key_press in ("ENTER", " ") and items:
-                items[self.list_index].toggle()
+            elif key_press in ("ENTER", " ") and tasks:
+                tasks[self.list_index].toggle()
         else:
             if key_press in ("LEFT", "RIGHT"):
                 self.bar_index = step(self.bar_index, key_press, len(TASK_BOTTOM))
             elif key_press == "UP":
-                self.focus, self.list_index = ("list" if items else "title"), max(0, len(items) - 1)
+                self.focus, self.list_index = ("list" if tasks else "title"), max(0, len(tasks) - 1)
             elif key_press == "ENTER":
                 if self.bar_index == 0:
-                    text = self.ask("New checklist item")
+                    text = self.ask(f"New task -> {self.column.title}")
                     if text and text.strip():
-                        if self.attempt(lambda: self.task.add_item(text.strip())):
-                            self.focus, self.list_index = "list", len(self.task.items) - 1
-                elif self.bar_index == 1 and items:
-                    self.deleting = True
+                        if self.attempt(lambda: self.column.add_task(text.strip())):
+                            self.focus, self.list_index = "list", len(self.column.tasks) - 1
+                elif self.bar_index == 1:
+                    if tasks:
+                        self.deleting = True
+                elif self.bar_index == 2:
+                    if tasks:
+                        self.edit_task_meta(tasks[self.list_index])
+                    else:
+                        self.info("No tasks yet.")
                 else:
                     return True
         return False

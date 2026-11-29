@@ -8,6 +8,7 @@ This module implements the core Object-Oriented Programming (OOP) structure:
 - Serialization: to_dict() and from_dict() for JSON persistence
 """
 
+from datetime import date
 from Exception import (
     CorruptDataError,
     InvalidBoardStateError,
@@ -86,9 +87,55 @@ class Task(Titled):
 class PersonalTask(Task):
     """A standard personal task containing a collection of checklist items."""
 
-    def __init__(self, title):
+    PRIORITIES = ("Low", "Medium", "High")
+
+    def __init__(self, title, priority="Medium", due_date=None, done=False):
         super().__init__(title)
         self.items = []
+        self.priority = priority
+        self.due_date = due_date
+        self.done = bool(done)
+
+    @property
+    def priority(self):
+        return self._priority
+
+    @priority.setter
+    def priority(self, value):
+        if isinstance(value, int) and not isinstance(value, bool):
+            if 1 <= value <= 10:
+                self._priority = str(value)
+                return
+            raise ValidationError("Priority must be 1-10 or Low, Medium, or High.")
+        if not isinstance(value, str):
+            raise ValidationError("Priority must be 1-10 or Low, Medium, or High.")
+        cleaned = value.strip()
+        if cleaned.isdigit() and 1 <= int(cleaned) <= 10:
+            self._priority = str(int(cleaned))
+            return
+        normalized = cleaned.title()
+        if normalized in self.PRIORITIES:
+            self._priority = normalized
+            return
+        raise ValidationError("Priority must be 1-10 or Low, Medium, or High.")
+
+    @property
+    def due_date(self):
+        return self._due_date
+
+    @due_date.setter
+    def due_date(self, value):
+        if value is not None and str(value).strip() != "":
+            if not isinstance(value, str):
+                raise ValidationError("Due date must use YYYY-MM-DD format.")
+            cleaned = value.strip()
+            try:
+                date.fromisoformat(cleaned)
+            except ValueError:
+                raise ValidationError("Invalid due date. Use YYYY-MM-DD format.")
+            self._due_date = cleaned
+        else:
+            self._due_date = None
 
     def add_item(self, title):
         """Add a new checklist item (starts as uncompleted)."""
@@ -100,29 +147,42 @@ class PersonalTask(Task):
         if 0 <= index < len(self.items):
             del self.items[index]
 
+    def toggle(self):
+        """Toggle task completion status."""
+        self.done = not self.done
+
     def details(self):
         """Polymorphic implementation of status details."""
         if not self.items:
-            return "no list items yet"
+            return "done" if self.done else "no list items yet"
         completed = sum(1 for item in self.items if item.done)
         return f"{completed}/{len(self.items)} items done"
 
     def is_completed(self):
         """Polymorphic implementation of completion check."""
-        return len(self.items) > 0 and all(item.done for item in self.items)
+        return self.done
 
     def to_dict(self):
         return {
             "type": "personal",
             "title": self.title,
+            "priority": self.priority,
+            "due_date": self.due_date,
+            "done": self.done,
             "items": [item.to_dict() for item in self.items]
         }
 
     @classmethod
     def from_dict(cls, data):
-        task = PersonalTask(title=data["title"])
-        for item_data in data.get("items", []):
-            task.items.append(ChecklistItem.from_dict(item_data))
+        items = [ChecklistItem.from_dict(item_data) for item_data in data.get("items", [])]
+        done = data["done"] if "done" in data else (bool(items) and all(item.done for item in items))
+        task = PersonalTask(
+            title=data["title"],
+            priority=data.get("priority", "Medium"),
+            due_date=data.get("due_date"),
+            done=done,
+        )
+        task.items = items
         return task
 
 
@@ -176,6 +236,12 @@ class Board:
             raise InvalidBoardStateError("A project needs at least one board.")
         if 0 <= index < len(self.columns):
             del self.columns[index]
+
+    def rename_column(self, index, new_title):
+        if 0 <= index < len(self.columns):
+            self.columns[index].title = new_title
+        else:
+            raise InvalidBoardStateError("Invalid column index.")
 
     def to_dict(self):
         return {
