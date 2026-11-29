@@ -86,9 +86,53 @@ class Task(Titled):
 class PersonalTask(Task):
     """A standard personal task containing a collection of checklist items."""
 
-    def __init__(self, title):
+    PRIORITIES = ("Low", "Medium", "High")
+
+    def __init__(self, title, description="", priority="Medium", due_date=None):
         super().__init__(title)
         self.items = []
+        self.description = description.strip() if isinstance(description, str) else ""
+        self.priority = priority
+        self.due_date = due_date
+
+    @property
+    def priority(self):
+        return self._priority
+
+    @priority.setter
+    def priority(self, value):
+        if value not in self.PRIORITIES:
+            raise ValidationError("Priority must be Low, Medium, or High.")
+        self._priority = value
+
+    @property
+    def due_date(self):
+        return self._due_date
+
+    @due_date.setter
+    def due_date(self, value):
+        if value is not None and value != "":
+            if not isinstance(value, str):
+                raise ValidationError("Due date must use YYYY-MM-DD format.")
+
+            parts = value.split("-")
+
+            if len(parts) != 3 or len(parts[0]) != 4 or len(parts[1]) != 2 or len(parts[2]) != 2:
+                raise ValidationError("Due date must use YYYY-MM-DD format.")
+
+            if not all(part.isdigit() for part in parts):
+                raise ValidationError("Due date must use YYYY-MM-DD format.")
+
+            year, month, day = int(parts[0]), int(parts[1]), int(parts[2])
+
+            if month < 1 or month > 12 or day < 1 or day > 31:
+                raise ValidationError("Invalid due date.")
+
+            if day > [31, 29 if year % 4 == 0 and (year % 100 != 0 or year % 400 == 0) else 28,
+                     31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1]:
+                raise ValidationError("Invalid due date.")
+
+        self._due_date = value or None
 
     def add_item(self, title):
         """Add a new checklist item (starts as uncompleted)."""
@@ -115,12 +159,20 @@ class PersonalTask(Task):
         return {
             "type": "personal",
             "title": self.title,
+            "description": self.description,
+            "priority": self.priority,
+            "due_date": self.due_date,
             "items": [item.to_dict() for item in self.items]
         }
 
     @classmethod
     def from_dict(cls, data):
-        task = PersonalTask(title=data["title"])
+        task = PersonalTask(
+            title=data["title"],
+            description=data.get("description", ""),
+            priority=data.get("priority", "Medium"),
+            due_date=data.get("due_date")
+        )
         for item_data in data.get("items", []):
             task.items.append(ChecklistItem.from_dict(item_data))
         return task
