@@ -384,7 +384,7 @@ class HelpScreen(Screen):
 
 # Project Screen (Kanban Board)
 
-BAR = ["Add Tasks", "Delete Tasks", "Add Board", "Delete Board", "Save Project", "Exit"]
+BAR = ["Add Tasks", "Delete Tasks", "Add Board", "Delete Board", "Rename Board", "Save Project", "Exit"]
 
 
 class ProjectScreen(Screen):
@@ -566,6 +566,18 @@ class ProjectScreen(Screen):
                     self.info("A project must maintain at least one board.")
                 else:
                     self.mode, self.delete_board_index, self.inboard = "board", self.board_index, False
+
+            elif action == "rename board":
+               pick = self.ask(f"Board # (1-{total_columns})", str(self.board_index + 1))
+               if pick is not None:
+                   if not pick.strip().isdigit() or not (1 <= int(pick.strip()) <= total_columns):
+                       self.info("Invalid board #.")
+                   else:
+                       idx = int(pick.strip()) - 1
+                       name = self.ask("New name", columns[idx].title)
+                       if name is not None:
+                           self.attempt(lambda: self.board.rename_column(idx, name))
+                           
             elif action == "save project":
                 self.save_project()
             elif action == "exit":
