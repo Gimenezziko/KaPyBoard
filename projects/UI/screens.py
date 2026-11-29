@@ -360,7 +360,7 @@ class HelpScreen(Screen):
 
 # Project Screen (Kanban Board)
 
-BAR = ["Add Tasks", "Delete Tasks", "Add Board", "Delete Board", "Rename Board", "Move Board", "Move Task", "Save Project", "Exit"]
+BAR = ["Add Tasks", "Delete Tasks", "Add Board", "Delete Board", "Rename Board", "Save Project", "Exit"]
 
 
 class ProjectScreen(Screen):
@@ -542,62 +542,18 @@ class ProjectScreen(Screen):
                     self.info("A project must maintain at least one board.")
                 else:
                     self.mode, self.delete_board_index, self.inboard = "board", self.board_index, False
-        
-            # Renames the selected board
+
             elif action == "rename board":
-                name = self.ask("New board name")
-                if name:
-                    self.attempt(lambda: self.board.rename_column(self.board_index, name))
-
-            # Moves the selected board to another position
-            elif action == "move board":
-                if total_columns <= 1:
-                    self.info("There are no other boards to move.")
-                else:
-                    destination = self.ask(
-                        f"Move board to position (1-{total_columns})"
-                    )
-                    if destination and destination.isdigit():
-                        position = int(destination) - 1
-                        if 0 <= position < total_columns:
-                            if self.attempt(lambda: self.board.move_column(
-                                self.board_index, position
-                            )):
-                                self.board_index = position
-                        else:
-                            self.info("Invalid board position.")
-
-            # Moves a task to another board
-            elif action == "move task":
-                source_tasks = columns[self.board_index].tasks
-                if not source_tasks:
-                    self.info("This board has no tasks to move.")
-                else:
-                    task_number = self.ask(
-                        f"Task number to move (1-{len(source_tasks)})"
-                    )
-                    if task_number and task_number.isdigit():
-                        task_index = int(task_number) - 1
-
-                        if not 0 <= task_index < len(source_tasks):
-                            self.info("Invalid task number.")
-                        else:
-                            destination = self.ask(
-                                f"Destination board (1-{total_columns})"
-                            )
-                            if destination and destination.isdigit():
-                                destination_index = int(destination) - 1
-
-                                if not 0 <= destination_index < total_columns:
-                                    self.info("Invalid destination board.")
-                                elif destination_index == self.board_index:
-                                    self.info("Choose a different board.")
-                                else:
-                                    self.attempt(lambda: self.board.move_task(
-                                        self.board_index,
-                                        task_index,
-                                        destination_index
-                                    ))
+               pick = self.ask(f"Board # (1-{total_columns})", str(self.board_index + 1))
+               if pick is not None:
+                   if not pick.strip().isdigit() or not (1 <= int(pick.strip()) <= total_columns):
+                       self.info("Invalid board #.")
+                   else:
+                       idx = int(pick.strip()) - 1
+                       name = self.ask("New name", columns[idx].title)
+                       if name is not None:
+                           self.attempt(lambda: self.board.rename_column(idx, name))
+                           
             elif action == "save project":
                 self.save_project()
             elif action == "exit":
