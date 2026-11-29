@@ -86,9 +86,54 @@ class Task(Titled):
 class PersonalTask(Task):
     """A standard personal task containing a collection of checklist items."""
 
-    def __init__(self, title):
+    PRIORITIES = ("Low", "Medium", "High")
+
+    def __init__(self, title, priority=None, due_date=None):
         super().__init__(title)
         self.items = []
+        self.priority = priority
+        self.due_date = due_date
+
+    @property
+    def priority(self):
+        return self._priority
+
+    @priority.setter
+    def priority(self, value):
+        if isinstance(value, int) and not isinstance(value, bool):
+            if 1 <= value <= 10:
+                self._priority = str(value)
+                return
+            raise ValidationError("Priority must be 1-10 or Low, Medium, or High.")
+        if not isinstance(value, str):
+            raise ValidationError("Priority must be 1-10 or Low, Medium, or High.")
+        cleaned = value.strip()
+        if cleaned.isdigit() and 1 <= int(cleaned) <= 10:
+            self._priority = str(int(cleaned))
+            return
+        normalized = cleaned.title()
+        if normalized in self.PRIORITIES:
+            self._priority = normalized
+            return
+        raise ValidationError("Priority must be 1-10 or Low, Medium, or High.")
+
+    @property
+    def due_date(self):
+        return self._due_date
+
+    @due_date.setter
+    def due_date(self, value):
+        if value is not None and str(value).strip() != "":
+            if not isinstance(value, str):
+                raise ValidationError("Due date must use YYYY-MM-DD format.")
+            cleaned = value.strip()
+            try:
+                date.fromisoformat(cleaned)
+            except ValueError:
+                raise ValidationError("Invalid due date. Use YYYY-MM-DD format.")
+            self._due_date = cleaned
+        else:
+            self._due_date = None
 
     def add_item(self, title):
         """Add a new checklist item (starts as uncompleted)."""
