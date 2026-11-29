@@ -177,6 +177,38 @@ class Board:
         if 0 <= index < len(self.columns):
             del self.columns[index]
 
+    # NEW: Rename an existing column
+    def rename_column(self, index, new_title):
+        if 0 <= index < len(self.columns):
+            self.columns[index].title = new_title
+        else:
+            raise InvalidBoardStateError("Invalid column index.")
+
+    # NEW: Reorder columns
+    def move_column(self, source_index, destination_index):
+        if not (0 <= source_index < len(self.columns)):
+            raise InvalidBoardStateError("Invalid source column index.")
+        if not (0 <= destination_index < len(self.columns)):
+            raise InvalidBoardStateError("Invalid destination column index.")
+
+        column = self.columns.pop(source_index)
+        self.columns.insert(destination_index, column)
+
+    # NEW: Move a task between columns
+    def move_task(self, source_index, task_index, destination_index):
+        if not (0 <= source_index < len(self.columns)):
+            raise InvalidBoardStateError("Invalid source column index.")
+        if not (0 <= destination_index < len(self.columns)):
+            raise InvalidBoardStateError("Invalid destination column index.")
+        if source_index == destination_index:
+            raise InvalidBoardStateError("Source and destination columns must be different.")
+        if not (0 <= task_index < len(self.columns[source_index].tasks)):
+            raise InvalidBoardStateError("Invalid task index.")
+
+        task = self.columns[source_index].tasks.pop(task_index)
+        self.columns[destination_index].tasks.append(task)
+        return task
+
     def to_dict(self):
         return {
             "columns": [col.to_dict() for col in self.columns]
