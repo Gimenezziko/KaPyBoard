@@ -7,6 +7,7 @@ This module implements the core Object-Oriented Programming (OOP) structure:
 - Composition: Project has a Board, Board has Columns, Column has PersonalTasks, PersonalTask has ChecklistItems
 - Serialization: to_dict() and from_dict() for JSON persistence
 """
+from datetime import date
 
 from Exception import (
     CorruptDataError,
@@ -19,6 +20,7 @@ from Exception import (
 
 MAX_LEN = 40
 MAX_BOARDS = 12
+MAX_DESC_LEN = 120
 
 
 def clean_text(text, label):
@@ -86,9 +88,62 @@ class Task(Titled):
 class PersonalTask(Task):
     """A standard personal task containing a collection of checklist items."""
 
-    def __init__(self, title):
+    PRIORITIES = ("Low", "Medium", "High")
+
+    def __init__(self, title, description="", priority="Medium", due_date=None):
         super().__init__(title)
         self.items = []
+        self.description = description
+        self.priority = priority
+        self.due_date = due_date
+
+    @property
+    def description(self):
+        return self._description
+        
+    @description.setter
+    def description(self, value):
+        if value is None:
+            self._description = ""
+            return
+        if not isinstance(value, str):
+            raise ValidationError("Description must be a string.")
+        cleaned = value.strip()
+        if len(cleaned) > MAX_DESC_LEN:
+            raise ValidationError(f"Description cannot exceed {MAX_DESC_LEN} characters.")
+        self._description = cleaned
+    
+    @property
+    def priority(self):
+        return self._priority
+
+    @priority.setter
+    def priority(self, value):
+        if not isinstance(value, str):
+            raise ValidationError("Priority must be Low, Medium, or High.")
+    
+        normalized = value.strip().title()
+        if normalized not in self.PRIORITIES:
+            raise ValidationError("Priority must be Low, Medium, or High.")
+        self._priority = normalized
+
+    @property
+    def due_date(self):
+        return self._due_date
+
+    @due_date.setter
+    def due_date(self, value):
+    if value:
+        if not isinstance(value, str):
+            raise ValidationError("Due date must use YYYY-MM-DD format.")
+        try:
+            # Validates format, 30/31 days, leap years, and calendar accuracy in 1 call:
+            date.fromisoformat(value.strip())
+        except ValueError:
+            raise ValidationError("Invalid due date. Please use YYYY-MM-DD.")
+        self._due_date = value.strip()
+    else:
+        self._due_date = None
 
     def add_item(self, title):
         """Add a new checklist item (starts as uncompleted)."""
@@ -115,12 +170,20 @@ class PersonalTask(Task):
         return {
             "type": "personal",
             "title": self.title,
+            "description": self.description,
+            "priority": self.priority,
+            "due_date": self.due_date,
             "items": [item.to_dict() for item in self.items]
         }
 
     @classmethod
     def from_dict(cls, data):
-        task = PersonalTask(title=data["title"])
+        task = PersonalTask(
+            title=data["title"],
+            description=data.get("description", ""),
+            priority=data.get("priority", "Medium"),
+            due_date=data.get("due_date")
+        )
         for item_data in data.get("items", []):
             task.items.append(ChecklistItem.from_dict(item_data))
         return task
