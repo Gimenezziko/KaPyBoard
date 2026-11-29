@@ -7,7 +7,6 @@ This module implements the core Object-Oriented Programming (OOP) structure:
 - Composition: Project has a Board, Board has Columns, Column has PersonalTasks, PersonalTask has ChecklistItems
 - Serialization: to_dict() and from_dict() for JSON persistence
 """
-from datetime import date
 
 from Exception import (
     CorruptDataError,
