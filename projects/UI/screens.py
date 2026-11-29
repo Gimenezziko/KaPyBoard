@@ -658,11 +658,23 @@ class TaskScreen(Screen):
         if key_press == "ESC":
             return True
 
-        if self.focus == "title":
+                if self.focus == "title":
             if key_press == "DOWN":
                 self.focus = "list" if items else "bar"
             elif key_press == "ENTER":
                 self.edit = self.task.title
+            elif key_press in ("d", "D"):
+                description = self.ask("Task description", self.task.description)
+                if description is not None:
+                    self.task.description = description.strip()
+            elif key_press in ("p", "P"):
+                priority = self.ask("Priority: Low / Medium / High", self.task.priority)
+                if priority is not None:
+                    self.attempt(lambda: setattr(self.task, "priority", priority.strip()))
+            elif key_press in ("u", "U"):
+                due_date = self.ask("Due date (YYYY-MM-DD)", self.task.due_date or "")
+                if due_date is not None:
+                    self.attempt(lambda: setattr(self.task, "due_date", due_date.strip()))
         elif self.focus == "list":
             if key_press == "UP":
                 if self.list_index > 0:
