@@ -111,6 +111,30 @@ class Screen:
         else:
             self.edit = typing(self.edit, key_press)
 
+    def edit_task_meta(self, task):
+        """Prompt for task priority and year/month/day due date."""
+        priority = self.ask("Priority (1-10 or Low/Medium/High)", str(task.priority))
+        if priority is None or not self.attempt(lambda: setattr(task, "priority", priority)):
+            return
+        y, m, d = (task.due_date or f"{date.today().year}--").split("-")
+        yr = self.ask("Due Year (blank to clear)", y)
+        if yr is None:
+            return
+        if not yr.strip():
+            self.attempt(lambda: setattr(task, "due_date", None))
+            return
+        mo = self.ask("Due Month (1-12)", m)
+        if mo is None:
+            return
+        dy = self.ask("Due Day (1-31)", d)
+        if dy is None:
+            return
+        if not (yr.strip().isdigit() and mo.strip().isdigit() and dy.strip().isdigit()):
+            self.info("Invalid due date.")
+            return
+        formatted = f"{int(yr):04d}-{int(mo):02d}-{int(dy):02d}"
+        self.attempt(lambda: setattr(task, "due_date", formatted))
+
 # Main Menu Screen
 
 MENU = ["Start project", "Load project", "Import project", "Export project", "Help", "Exit"]
@@ -599,7 +623,7 @@ class ProjectScreen(Screen):
 
 # Task Screen
 
-TASK_BOTTOM = ["Add list", "Delete lists", "RETURN"]
+TASK_BOTTOM = ["Add list", "Delete lists", "Edit Priority & Due Date", "RETURN"]
 
 
 class TaskScreen(Screen):
@@ -632,9 +656,11 @@ class TaskScreen(Screen):
             canvas.put(5, 5 + item_index - self.scroll_offset, truncate(("> " if on else "  ") + f"[{mark}] " + items[item_index].title, width - 10), style)
 
         y = canvas.height - 3
-        for button_index, (name, x) in enumerate(zip(TASK_BOTTOM, (4, 15, canvas.width - 12))):
-            canvas.put(x, y, f" {name} " if button_index == 2 else name, CYAN + BOLD + REVERSE if (self.focus == "bar" and button_index == self.bar_index) else (BOLD if button_index == 2 else ""))
+        for button_index, (name, x) in enumerate(zip(TASK_BOTTOM, (4, 15, 30, canvas.width - 12))):
+            is_ret = (button_index == len(TASK_BOTTOM) - 1)
+            canvas.put(x, y, f" {name} " if is_ret else name, CYAN + BOLD + REVERSE if (self.focus == "bar" and button_index == self.bar_index) else (BOLD if is_ret else ""))
         canvas.put(13, y, "|", GRAY)
+        canvas.put(28, y, "|", GRAY)
 
     def key(self, key_press):
         items = self.task.items
@@ -663,18 +689,6 @@ class TaskScreen(Screen):
                 self.focus = "list" if items else "bar"
             elif key_press == "ENTER":
                 self.edit = self.task.title
-            elif key_press in ("d", "D"):
-                description = self.ask("Task description", self.task.description)
-                if description is not None:
-                    self.task.description = description.strip()
-            elif key_press in ("p", "P"):
-                priority = self.ask("Priority: Low / Medium / High", self.task.priority)
-                if priority is not None:
-                    self.attempt(lambda: setattr(self.task, "priority", priority.strip()))
-            elif key_press in ("u", "U"):
-                due_date = self.ask("Due date (YYYY-MM-DD)", self.task.due_date or "")
-                if due_date is not None:
-                    self.attempt(lambda: setattr(self.task, "due_date", due_date.strip()))
         elif self.focus == "list":
             if key_press == "UP":
                 if self.list_index > 0:
@@ -699,8 +713,11 @@ class TaskScreen(Screen):
                     if text and text.strip():
                         if self.attempt(lambda: self.task.add_item(text.strip())):
                             self.focus, self.list_index = "list", len(self.task.items) - 1
-                elif self.bar_index == 1 and items:
-                    self.deleting = True
+                elif self.bar_index == 1:
+                    if items:
+                        self.deleting = True
+                elif self.bar_index == 2:
+                    self.edit_task_meta(self.task)
                 else:
                     return True
         return False
