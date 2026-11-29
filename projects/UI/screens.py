@@ -616,7 +616,15 @@ class TaskScreen(Screen):
         task, items = self.task, self.task.items
         width = canvas.width - 4
         height = canvas.height - 6
-        self.title_bar(canvas, 2, 0, width, task.title, self.focus == "title")
+               self.title_bar(canvas, 2, 0, width, task.title, self.focus == "title")
+        canvas.put(
+            3, 2,
+            truncate(
+                f"Description: {task.description or '-'} | Priority: {task.priority} | Due: {task.due_date or '-'}",
+                width - 2
+            ),
+            GRAY
+        )
         canvas.box(2, 3, width, height, RED if self.deleting else CYAN if self.focus == "list" else GRAY, title=f"Tasks lists  ({task.details()})")
 
         cap = height - 4
