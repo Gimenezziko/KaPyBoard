@@ -222,6 +222,12 @@ class Board:
         if 0 <= index < len(self.columns):
             del self.columns[index]
 
+    def rename_column(self, index, new_title):
+        if 0 <= index < len(self.columns):
+            self.columns[index].title = new_title
+        else:
+            raise InvalidBoardStateError("Invalid column index.")
+
     def to_dict(self):
         return {
             "columns": [col.to_dict() for col in self.columns]
