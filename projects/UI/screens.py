@@ -328,7 +328,7 @@ class LoadScreen(Screen):
             return False
 
         if self.focus == "list":
-            elif key_press == "UP":
+            if key_press == "UP":
                 self.selected_index = max(0, self.selected_index - 1)
             elif key_press == "DOWN":
                 if self.selected_index < len(self.files) - 1:
