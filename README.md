@@ -53,7 +53,8 @@ KaPyBoard is structured around formal OOP principles:
 
 ```text
 KaPyBoard/
-├── run_kapyboard.bat          # Launcher (WINDOWS ONLY)
+├── run_kapyboard.bat          # Windows launcher
+├── run_kapyboard.command      # macOS Terminal launcher
 ├── README.md                  # Project documentation & defense guide
 ├── LICENSE                    # Project license (MIT License moment)
 └── projects/
@@ -78,14 +79,18 @@ KaPyBoard/
 
 - **Language:** Python 3.10 or newer (tested on Python 3.13)
 - **Dependencies:** None (100% Python Standard Library: `abc`, `datetime`, `json`, `os`, `pathlib`, `sys`, `tempfile`, `unittest`, `msvcrt`/`termios`)
-- **Supported OS:** Windows 10/11 (CONFIRMED), Linux(UNTESTED), macOS(UNTESTED)
+- **Supported OS:** Windows 10/11, macOS (tested on macOS 26.0.1 with Python 3.13.2). Linux is untested.
 
 ### How to Run
 
 #### Option A: Windows Batch File (Recommended)
 Double-click `run_kapyboard.bat` 
 
-#### Option B: Visual Studio Code (VSC)
+#### Option B: macOS Terminal Launcher
+
+Install [Python 3.10 or newer](https://www.python.org/downloads/macos/), then double-click `run_kapyboard.command` in Finder. KaPyBoard opens in Terminal. You can also run `./run_kapyboard.command` from the repository root. If the launcher lacks execute permission, run `chmod +x run_kapyboard.command` there and try again.
+
+#### Option C: Visual Studio Code (VSC)
 Run `projects/main.py` via VSC (Python required).
 
 ---
@@ -138,7 +143,7 @@ python -m unittest discover -s projects/test -v
 
 - Designed as a single-user local terminal application without multi-user networking or user accounts (no credentials required).
 - Moving tasks directly between columns and standalone task descriptions were intentionally omitted in Version 1.1 to keep the 2-screen interface focused and uncluttered.
-- Keyboard raw-input handling is tested on Windows 10/11; Linux/macOS support uses POSIX `termios` and remains untested.
+- Keyboard raw-input handling is tested on Windows 10/11 and macOS. Raw input on Linux uses POSIX `termios` and remains untested.
 
 ---
 
@@ -147,6 +152,7 @@ python -m unittest discover -s projects/test -v
 - **Gitplayer100 (Kristoff)** — Lead Architect, TUI & Persistence Integration
 - **colilifi (Ali)** — Board Management (`Board.rename_column` & UI integration)
 - **nyark2 (Tecson)** — Task Priority & Due Date Feature (`PersonalTask` & UI editing)
+- **Gimenezziko** — macOS Launcher & Compatibility Testing
 
 ---
 
@@ -159,3 +165,4 @@ In compliance with the IT121AL AI Use Guidelines:
 | Nov 2026 | Gemini | Architecture refactoring & persistence | Modular OOP layout and atomic `os.replace` JSON saves | Reviewed structure, integrated custom exceptions, tested save/load round-trips |
 | Nov 2026 | Gemini | Feature integration & UI cleanup | Unified `Priority` (`1–10` / `Low–High`), ISO date validation, 2-screen `TaskScreen` flow | Replaced fragile date math with `datetime.date.fromisoformat()` and verified edge cases |
 | Nov 2026 | Gemini | Automated testing & documentation | 12-case `unittest` suite and README updates | Executed all tests and verified TUI rendering on `80x24` and `120x30` |
+| Dec 2026 | Codex | macOS launcher and documentation | Finder `.command` launcher with Python version checks | Verified Finder startup, keyboard navigation, JSON save/export/reload, and all 12 unit tests on macOS |
