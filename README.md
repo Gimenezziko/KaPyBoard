@@ -152,7 +152,7 @@ python -m unittest discover -s projects/test -v
 - **Gitplayer100 (Kristoff)** — Lead Architect, TUI & Persistence Integration
 - **colilifi (Ali)** — Board Management (`Board.rename_column` & UI integration)
 - **nyark2 (Tecson)** — Task Priority & Due Date Feature (`PersonalTask` & UI editing)
-- **Gimenezziko** — macOS Launcher & Compatibility Testing
+- **Gimenezziko (Ziko)** — macOS Launcher & Compatibility Testing
 
 ---
 
