@@ -313,8 +313,6 @@ class LoadScreen(Screen):
         if self.deleting:
             if key_press in ("UP", "DOWN"):
                 self.selected_index = step(self.selected_index, key_press, len(self.files))
-            elif key_press in ("d", "D"):
-                self.deleting = False
             elif key_press == "ENTER" and self.files:
                 target_name = self.files[self.selected_index]
                 try:
@@ -330,9 +328,7 @@ class LoadScreen(Screen):
             return False
 
         if self.focus == "list":
-            if key_press in ("d", "D") and self.files:
-                self.deleting = True
-            elif key_press == "UP":
+            if key_press == "UP":
                 self.selected_index = max(0, self.selected_index - 1)
             elif key_press == "DOWN":
                 if self.selected_index < len(self.files) - 1:

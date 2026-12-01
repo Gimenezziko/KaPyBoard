@@ -83,11 +83,8 @@ KaPyBoard/
 
 ### How to Run
 
-#### Option A: Windows Batch File
-Double-click `run_kapyboard.bat` in the repository root, or execute:
-```cmd
-run_kapyboard.bat
-```
+#### Option A: Windows Batch File (Recommended)
+Double-click `run_kapyboard.bat` 
 
 #### Option B: macOS Terminal Launcher
 
@@ -110,7 +107,7 @@ Run `projects/main.py` via VSC (Python required).
 | | `Help` | View full keyboard navigation and controls guide |
 | **Load Screen** | `DOWN-arrow` past last project | Jump to bottom buttons (`Delete project` \| `RETURN`) |
 | | `Enter` on project | Load and open selected project |
-| | `D` or `Delete project` | Enter project deletion mode (highlighted in red) |
+| | `Delete project` | Enter project deletion mode (highlighted in red) |
 | | `RETURN` | Return to main menu |
 | **Project Board** | `Enter` on board | Open that board's task list (`TaskScreen`) |
 | | `DOWN-arrow` from boards | Jump to bottom command bar |
@@ -153,8 +150,8 @@ python -m unittest discover -s projects/test -v
 ## 9. Authors
 
 - **Gitplayer100 (Kristoff)** — Lead Architect, TUI & Persistence Integration
-- **colilifi** — Board Management (`Board.rename_column` & UI integration)
-- **nyark2** — Task Priority & Due Date Feature (`PersonalTask` & UI editing)
+- **colilifi (Ali)** — Board Management (`Board.rename_column` & UI integration)
+- **nyark2 (Tecson)** — Task Priority & Due Date Feature (`PersonalTask` & UI editing)
 - **Gimenezziko** — macOS Launcher & Compatibility Testing
 
 ---
